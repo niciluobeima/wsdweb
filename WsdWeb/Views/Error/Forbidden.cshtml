@@ -1,0 +1,28 @@
+﻿@{
+    Layout = null;
+    ViewBag.Title = "没有权限";
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>没有权限 - 温湿度监控系统</title>
+    <link href="@Url.Content("~/Content/site.css")" rel="stylesheet" />
+</head>
+<body class="wsd-shell">
+    <div class="err-wrap">
+        <div class="err-box">
+            <div class="err-code">403</div>
+            <div class="err-title">没有访问权限</div>
+            <div class="err-desc">
+                当前账号没有访问该功能的权限。<br />
+                需要管理员权限，请联系系统管理员。
+            </div>
+            <div class="err-actions">
+                <a class="btn btn-primary" href="@Url.Content("~/")">返回实时监控</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

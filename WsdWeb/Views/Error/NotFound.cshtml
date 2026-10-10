@@ -1,0 +1,29 @@
+﻿@{
+    Layout = null;
+    ViewBag.Title = "页面不存在";
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>页面不存在 - 温湿度监控系统</title>
+    <link href="@Url.Content("~/Content/site.css")" rel="stylesheet" />
+</head>
+<body class="wsd-shell">
+    <div class="err-wrap">
+        <div class="err-box">
+            <div class="err-code">404</div>
+            <div class="err-title">页面不存在</div>
+            <div class="err-desc">
+                你访问的地址没有对应的页面。<br />
+                如果是刚升级过系统，请从首页重新进入。
+            </div>
+            <div class="err-actions">
+                <a class="btn btn-primary" href="@Url.Content("~/")">返回实时监控</a>
+                <a class="btn" href="javascript:history.back()">返回上一页</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,30 @@
+﻿@{
+    Layout = null;
+    ViewBag.Title = "服务异常";
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>服务异常 - 温湿度监控系统</title>
+    <link href="@Url.Content("~/Content/site.css")" rel="stylesheet" />
+</head>
+<body class="wsd-shell">
+    <div class="err-wrap">
+        <div class="err-box">
+            <div class="err-code">500</div>
+            <div class="err-title">服务出现异常</div>
+            <div class="err-desc">
+                系统处理这次请求时出错了，已记录到日志。<br />
+                请稍后重试；如果持续出现，请查看部署目录下
+                <code>App_Data\logs</code> 里当天的日志文件定位原因。
+            </div>
+            <div class="err-actions">
+                <a class="btn btn-primary" href="@Url.Content("~/")">返回实时监控</a>
+                <a class="btn" href="javascript:location.reload()">重新加载</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

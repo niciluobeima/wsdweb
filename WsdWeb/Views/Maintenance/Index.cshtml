@@ -1,0 +1,193 @@
+@{
+    ViewBag.Title = "系统维护";
+    var stats = ViewBag.Stats == null ? new List<WsdWeb.DAL.TableStat>() : (List<WsdWeb.DAL.TableStat>)ViewBag.Stats;
+
+    var dbOk = false;
+    if (ViewBag.DbOk != null) { dbOk = (bool)ViewBag.DbOk; }
+
+    var minKeepDays = 7;
+    if (ViewBag.MinKeepDays != null) { minKeepDays = (int)ViewBag.MinKeepDays; }
+
+    var autoPurgeEnabled = false;
+    if (ViewBag.AutoPurgeEnabled != null) { autoPurgeEnabled = (bool)ViewBag.AutoPurgeEnabled; }
+
+    var autoPurgeKeepDays = 0;
+    if (ViewBag.AutoPurgeKeepDays != null) { autoPurgeKeepDays = (int)ViewBag.AutoPurgeKeepDays; }
+
+    var saveIntervalSeconds = 0;
+    if (ViewBag.SaveIntervalSeconds != null) { saveIntervalSeconds = (int)ViewBag.SaveIntervalSeconds; }
+
+    var offlineSeconds = 120;
+    if (ViewBag.OfflineSeconds != null) { offlineSeconds = (int)ViewBag.OfflineSeconds; }
+}
+<div class="maint-page">
+@if (TempData["Message"] != null)
+{
+    <div class="notice-bar">@TempData["Message"]</div>
+}
+@if (ViewBag.Error != null)
+{
+    <div class="error-bar">@ViewBag.Error</div>
+}
+
+<div class="filter-bar">
+    <div class="status-line">
+        <span>数据库连接</span>
+        @if (dbOk)
+        {
+            <span class="chip chip-green">正常</span>
+        }
+        else
+        {
+            <span class="chip chip-red">异常</span>
+            <span class="muted">@ViewBag.DbError</span>
+        }
+    </div>
+</div>
+
+<h3 class="sub-title">数据量统计</h3>
+@if (stats.Count == 0)
+{
+    <div class="empty-block">读取失败或暂无数据</div>
+}
+else
+{
+    <div class="summary-grid">
+        @foreach (var s in stats)
+        {
+            <div class="summary-card">
+                <small>@s.TableName</small>
+                <b>@s.Rows.ToString("N0")</b>
+            </div>
+        }
+    </div>
+}
+
+<h3 class="sub-title">采集设置</h3>
+<div class="form-box">
+    @*<p class="tip-line" style="padding-left:0">
+        下面两项改完<strong>立即生效</strong> —— 不用改配置文件，也不用重启站点。
+    </p>*@
+
+    <form method="post" action="@Url.Content("~/Maintenance/SetSaveInterval")">
+        @Html.AntiForgeryToken()
+        <div class="form-row">
+            <label>保存间隔（秒）</label>
+            <input type="number" name="saveIntervalSeconds" value="@saveIntervalSeconds" min="0" max="86400" step="1" />
+            <span class="muted">
+                当前：<b>@saveIntervalSeconds</b> 秒@(saveIntervalSeconds <= 0 ? "（每包都保存）" : "")
+            </span>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存设置</button>
+        </div>
+    </form>
+    @*<p class="tip-line" style="padding-left:0">
+        保存间隔 = 历史数据多久存一条：<strong>0</strong> = 每包上报都写；
+        <strong>30</strong> = 每 30 秒才写一条（2 台设备每秒上报时，历史表每天约增 5,760 行）。
+        实时显示不受影响 —— 看板读的是实时表，永远是每包的最新值。
+    </p>*@
+
+    <form method="post" action="@Url.Content("~/Maintenance/SetOfflineSeconds")" style="margin-top:22px;">
+        @Html.AntiForgeryToken()
+        <div class="form-row">
+            <label>离线判定（秒）</label>
+            <input type="number" name="offlineSeconds" value="@offlineSeconds" min="1" max="86400" step="1" />
+            <span class="muted">当前：<b>@offlineSeconds</b> 秒</span>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存设置</button>
+        </div>
+    </form>
+    @*<p class="tip-line" style="padding-left:0">
+        离线判定 = 距最后一次上报超过该秒数就判为「离线」。
+        <strong>⚠️ 必须大于传感器的上报周期</strong>，否则设备会被一直误判为离线
+        （例：上报周期 300 秒、阈值却填 120 秒 → 永远显示离线）。经验上取上报周期的 2~3 倍。
+    </p>*@
+</div>
+
+<h3 class="sub-title">自动清理</h3>
+<div class="form-box">
+    <div class="form-row">
+        <label>当前状态</label>
+        @if (autoPurgeEnabled)
+        {
+            <span class="chip chip-green">已开启</span>
+            <span class="muted">只保留最近 <b>@autoPurgeKeepDays</b> 天，超期数据自动删除</span>
+        }
+        else
+        {
+            <span class="chip chip-red">已关闭</span>
+            <span class="muted">保留天数设为 0 即为关闭</span>
+        }
+    </div>
+    <form method="post" action="@Url.Content("~/Maintenance/SetAutoPurgeKeepDays")">
+        @Html.AntiForgeryToken()
+        <div class="form-row">
+            <label>保留最近（天）</label>
+            <input type="number" name="keepDays" value="@autoPurgeKeepDays" min="0" max="3650" step="1" />
+            <span class="muted">填 <b>0</b> = 关闭自动清理</span>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存设置</button>
+        </div>
+    </form>
+    @*<p class="tip-line" style="padding-left:0">
+        自动清理在<strong>传感器上报</strong>和<strong>应用启动</strong>时被触发，无需人工操作，
+        也不依赖 SQL Server 作业（Express 版没有 Agent）。
+        改完<strong>立即生效</strong> —— 不用改配置文件，也不用重启站点。
+        数据攒够 @autoPurgeKeepDays 天后触发一次清理，之后每隔 @autoPurgeKeepDays 天再清一次。
+    </p>*@
+</div>
+
+<h3 class="sub-title">手动清理（一次性）</h3>
+<div class="form-box">
+    @*<p class="tip-line" style="padding-left:0">
+        平时<strong>不用管这里</strong> —— 自动清理会定期清（当前保留最近 @autoPurgeKeepDays 天）。
+        这里只用于<strong>临时提前清理</strong>：填一个<strong>小于 @autoPurgeKeepDays</strong> 的天数，
+        点按钮就立刻把更早的数据删掉。
+        填得比自动清理还大（例如 90）不会有任何效果，因为那些数据早被自动清理删了。
+        <strong>删除后不可恢复</strong>，为防误操作不得小于 @minKeepDays 天。
+    </p>*@
+    <form method="post" action="@Url.Content("~/Maintenance/Purge")"
+          onsubmit="return wsdConfirmPurge(this, @autoPurgeKeepDays);">
+        @Html.AntiForgeryToken()
+        <div class="form-row">
+            <label>删除几天前（天）</label>
+            <input type="number" name="keepDays" value="@minKeepDays" min="@minKeepDays" step="1" />
+            <span class="muted">仅本次生效，不保存</span>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn">立即清理</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    // 手动清理是一次性操作。若填的天数 >= 自动清理的保留天数，
+    // 那些数据早已被自动清理删掉，点了也是白点 —— 提交前先提醒，省得白跑一趟。
+    function wsdConfirmPurge(form, autoDays) {
+        var days = parseInt(form.keepDays.value, 10);
+        if (isNaN(days) || days < 1) { alert('请先填写要删除的天数'); return false; }
+
+        if (autoDays > 0 && days >= autoDays) {
+            return confirm('当前「自动清理」已保留最近 ' + autoDays + ' 天，\n' +
+                '填 ' + days + ' 天不会有任何效果 —— 那些数据早被自动清理删掉了。\n\n' +
+                '想临时提前清理，请填一个小于 ' + autoDays + ' 的天数。\n\n' +
+                '仍要继续吗？');
+        }
+        return confirm('确认删除 ' + days + ' 天之前的历史数据？该操作不可恢复。');
+    }
+</script>
+
+<h3 class="sub-title">运行日志</h3>
+<div class="form-box">
+    @*<p class="tip-line" style="padding-left:0">
+        日志按天写入，保留最近 30 天。传感器上报失败、登录异常、未处理异常、数据清理等都会记录在这里。
+    </p>*@
+    <div class="form-row">
+        <label>当前日志目录</label>
+        <span class="path">@ViewBag.LogDir</span>
+    </div>
+</div>
+</div>

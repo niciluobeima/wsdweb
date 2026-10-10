@@ -1,0 +1,121 @@
+﻿@model List<WsdWeb.DAL.HistoryItem>
+@{
+    ViewBag.Title = "历史数据";
+
+    var devices = ViewBag.Devices == null ? new List<WsdWeb.DAL.DeviceModel>() : (List<WsdWeb.DAL.DeviceModel>)ViewBag.Devices;
+
+    var currentDevice = 0;
+    if (ViewBag.DeviceNumber != null) { currentDevice = (int)ViewBag.DeviceNumber; }
+
+    var hasQuery = false;
+    if (ViewBag.HasQuery != null) { hasQuery = (bool)ViewBag.HasQuery; }
+
+    var truncated = false;
+    if (ViewBag.Truncated != null) { truncated = (bool)ViewBag.Truncated; }
+
+    var maxRows = 10000;
+    if (ViewBag.MaxRows != null) { maxRows = (int)ViewBag.MaxRows; }
+
+    var currentDeviceName = "—";
+    foreach (var d in devices)
+    {
+        if (d.DeviceNumber == currentDevice) { currentDeviceName = d.DeviceName; break; }
+    }
+
+    // 明细表只列「最新」detailRows 条。
+    // Model 是时间正序（DAL 取 TOP N 降序后又 Reverse 回来），
+    // 所以直接 Take(200) 拿到的是最旧的 200 条 —— 必须 Skip 掉前面只保留末尾最新的，
+    // 再 Reverse 一次，让最新的排在最上面。
+    var detailRows = 200;
+    var detailList = Model.Skip(Math.Max(0, Model.Count - detailRows)).Reverse().ToList();
+}
+@if (ViewBag.Error != null)
+{
+    <div class="error-bar">@ViewBag.Error</div>
+}
+
+<div class="filter-bar">
+    <div class="status-line">
+        @if (hasQuery)
+        {
+            <span>设备：<b>@currentDeviceName</b>（NO.@currentDevice）</span>
+            <span class="muted">·</span>
+            <span class="muted">@ViewBag.Start ~ @ViewBag.End</span>
+            <span class="muted">·</span>
+            <span class="muted">命中 @Model.Count 条</span>
+        }
+        else
+        {
+            <span class="muted">请选择设备与时间范围后点击“查询”</span>
+        }
+    </div>
+    <form id="queryForm" method="get" action="@Url.Content("~/History")" class="inline-form">
+        <select name="deviceNumber">
+            @foreach (var d in devices)
+            {
+                <option value="@d.DeviceNumber" @(d.DeviceNumber == currentDevice ? "selected" : "")>@d.DeviceName (@d.DeviceNumber)</option>
+            }
+        </select>
+        <input type="datetime-local" name="start" value="@ViewBag.Start" title="开始时间" />
+        <input type="datetime-local" name="end" value="@ViewBag.End" title="结束时间" />
+        <button type="submit" class="btn btn-primary">查询</button>
+        @if (hasQuery)
+        {
+            <button type="submit" formaction="@Url.Content("~/History/Export")" class="btn">导出 CSV</button>
+        }
+    </form>
+</div>
+
+@if (hasQuery)
+{
+    if (truncated)
+    {
+        <div class="warn-bar">
+            该时间范围内的数据超过 @maxRows.ToString("N0") 条，已只返回最新的 @maxRows.ToString("N0") 条。
+            请缩小时间范围，或使用“导出 CSV”获取明细。
+        </div>
+    }
+
+    <h3 class="sub-title">数据明细（最新 @detailRows 条）</h3>
+    if (Model.Count > detailRows)
+    {
+        <p class="tip-line">
+            本次命中 @Model.Count.ToString("N0") 条，下表只列出最新的 @detailRows 条（按时间倒序）。
+            要看完整明细请用「导出 CSV」。
+        </p>
+    }
+    <div class="table-wrap">
+        <table class="grid-table">
+            <colgroup>
+                <col style="width:44%" />
+                <col style="width:28%" />
+                <col style="width:28%" />
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>时间</th>
+                    <th class="num-head">温度 (℃)</th>
+                    <th class="num-head">湿度 (%RH)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var h in detailList)
+                {
+                    <tr>
+                        <td class="col-time">@h.AddedDate.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="num">@(h.Temperature.HasValue ? h.Temperature.Value.ToString("0.0") : "—")</td>
+                        <td class="num">@(h.Humidity.HasValue ? h.Humidity.Value.ToString("0.0") : "—")</td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="3" class="empty">该时间段内无数据</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="empty-block">选择设备和时间范围，点击“查询”后这里会显示数据明细</div>
+}

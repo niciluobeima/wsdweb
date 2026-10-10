@@ -1,0 +1,324 @@
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"] == null
+        ? string.Empty
+        : ViewContext.RouteData.Values["controller"].ToString();
+
+    var currentAction = ViewContext.RouteData.Values["action"] == null
+        ? string.Empty
+        : ViewContext.RouteData.Values["action"].ToString();
+
+    var isAdmin = false;
+    if (ViewBag.IsAdmin != null) { isAdmin = (bool)ViewBag.IsAdmin; }
+
+    var userName = (ViewBag.UserName as string) ?? string.Empty;
+    var roleName = (ViewBag.UserRole as string) ?? string.Empty;
+    var avatarChar = userName.Length > 0 ? userName.Substring(0, 1) : "·";
+    var pageTitle = (ViewBag.Title as string) ?? "实时监控";
+
+    // 面包屑：实时监控 > 当前页（子页面可加第三级）
+    // 站点根路由即实时监控看板，所以首页位置直接用它的名字，避免出现
+    // "首页"和"实时监控"两个叫法指向同一张页面的情况。
+    var breadcrumbParent = ViewBag.BreadcrumbParent as string;
+    var breadcrumbHome = "实时监控";
+
+    // 当前菜单项的控制器名，用于侧栏高亮与标签页归属
+    var activeNav = currentController;
+
+    // 标签页用的页面 key 与地址。先在代码块里算成字符串再输出：Razor 在 HTML 属性内
+    // 遇到带引号的表达式时解析不稳，容易抛 HttpParseException 导致整页 500。
+    var tagKey = currentController + "/" + currentAction;
+    var tagUrl = Url.Content("~/" + currentController + (currentAction == "Index" ? "" : "/" + currentAction));
+
+    // 静态资源版本号 = 文件最后修改时间。
+    // Web.config 的 clientCache 把静态资源缓存设成了 30 天，文件名不变时浏览器根本不重新拉，
+    // 于是会出现「改了 CSS 却看不到变化」。带上版本号后 URL 随文件改动而变，
+    // 普通刷新（F5）即可生效，不需要用户按 Ctrl+F5。
+    string siteCssVer;
+    try
+    {
+        siteCssVer = System.IO.File.GetLastWriteTime(Server.MapPath("~/Content/site.css")).Ticks.ToString();
+    }
+    catch
+    {
+        siteCssVer = "1";
+    }
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@pageTitle - 温湿度监控系统</title>
+    <link href="@Url.Content("~/Content/site.css")?v=@siteCssVer" rel="stylesheet" />
+    <script>
+        // 站点根路径。部署到虚拟目录（如 http://ip/wsd）时这里会是 "/wsd/"，
+        // 前端脚本统一用它拼接接口地址，避免写死 "/Home/GetRealtime" 导致 404。
+        window.WSD_BASE = '@Html.Raw(Url.Content("~/"))';
+
+        // 侧栏折叠状态：记住上次选择，避免每次翻页都展开
+        (function () {
+            try {
+                if (localStorage.getItem('wsd-sidebar-collapsed') === '1') {
+                    document.documentElement.className += ' wsd-pre-collapsed';
+                }
+            } catch (e) { /* 隐私模式下 localStorage 不可用，忽略 */ }
+        })();
+    </script>
+</head>
+<body class="wsd-shell">
+    <aside class="wsd-sidebar">
+        <div class="wsd-brand">
+            <img class="brand-logo" src="@Url.Content("~/Content/images/logo-temp-humidity.png")" alt="温湿度图标" />
+            <strong>温湿度监控系统</strong>
+        </div>
+
+        <nav class="side-nav">
+            <a class="side-nav-item @(activeNav == "Home" ? "active" : "")" href="@Url.Content("~/")" title="实时监控">
+                <span class="nav-ico">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.5l2.5 6 4-13 3 7h5" /></svg>
+                </span>
+                <span class="nav-txt">实时监控</span>
+            </a>
+
+            <a class="side-nav-item @(activeNav == "History" ? "active" : "")" href="@Url.Content("~/History")" title="历史数据">
+                <span class="nav-ico">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7.5V12l3 2" /></svg>
+                </span>
+                <span class="nav-txt">历史数据</span>
+            </a>
+
+            <a class="side-nav-item @(activeNav == "Device" ? "active" : "")" href="@Url.Content("~/Device")" title="设备管理">
+                <span class="nav-ico">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2" /><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4" /></svg>
+                </span>
+                <span class="nav-txt">设备管理</span>
+            </a>
+
+            @if (isAdmin)
+            {
+                <a class="side-nav-item @(activeNav == "User" ? "active" : "")" href="@Url.Content("~/User")" title="用户管理">
+                    <span class="nav-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                    </span>
+                    <span class="nav-txt">用户管理</span>
+                </a>
+
+                <a class="side-nav-item @(activeNav == "Maintenance" ? "active" : "")" href="@Url.Content("~/Maintenance")" title="系统维护">
+                    <span class="nav-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="8" cy="18" r="2" /></svg>
+                    </span>
+                    <span class="nav-txt">系统维护</span>
+                </a>
+            }
+        </nav>
+
+        <div class="sidebar-bottom">
+            @if (!string.IsNullOrEmpty(userName))
+            {
+                <div class="sidebar-user">
+                    <div class="user-name" title="@userName@(string.IsNullOrEmpty(roleName) ? "" : " / " + roleName)">
+                        <span class="user-avatar">@avatarChar</span>
+                        <span class="user-text">@userName</span>
+                    </div>
+                    <div class="user-links">
+                        <a href="@Url.Content("~/Profile/ChangePassword")">修改密码</a>
+                        <span class="sep">·</span>
+                        <a href="@Url.Content("~/Account/Logout")">退出</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </aside>
+
+    <section class="wsd-main">
+        <header class="wsd-header">
+            <button type="button" class="hamburger" id="sidebarToggle" title="展开/收起菜单">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+            </button>
+
+            <div class="brand-center">温湿度监控系统</div>
+
+            <nav class="breadcrumb">
+                <span class="breadcrumb-item">
+                    <a href="@Url.Content("~/")">@breadcrumbHome</a>
+                </span>
+                @if (!string.IsNullOrEmpty(breadcrumbParent))
+                {
+                    <span class="breadcrumb-sep">/</span>
+                    <span class="breadcrumb-item">@breadcrumbParent</span>
+                }
+                <span class="breadcrumb-sep">/</span>
+                <span class="breadcrumb-item current">@pageTitle</span>
+            </nav>
+
+            <div class="header-actions">
+                <span class="header-clock" id="headerClock"></span>
+
+                <button type="button" class="nav-action" id="btnFullscreen" title="全屏">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M16 21h3a2 2 0 0 0 2-2v-3M8 21H5a2 2 0 0 1-2-2v-3" /></svg>
+                </button>
+
+                <div class="user-dropdown" id="userDropdown">
+                    <span class="avatar-sm">@avatarChar</span>
+                    <span>@userName</span>
+                    <span class="caret"></span>
+                    <div class="dropdown-menu" id="userMenu">
+                        <a href="@Url.Content("~/Profile/ChangePassword")">修改密码</a>
+                        <a href="@Url.Content("~/Account/Logout")">退出登录</a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 标签页：若依的 TagsView。用多页签承载最近访问，刷新页面后重新累积。
+             当前页信息通过 data-* 传给脚本，避免在 JS 里做 JSON 序列化。 -->
+        <div class="tags-view" id="tagsView"
+             data-title="@pageTitle"
+             data-key="@tagKey"
+             data-url="@tagUrl"
+             data-home="@Url.Content("~/")"></div>
+
+        <main class="wsd-content">
+            @RenderBody()
+        </main>
+
+        <!-- 页脚版权署名（防伪）：全站统一，不随页面变化 -->
+        <footer class="wsd-footer">
+            <span class="footer-copy">&copy; 2026  苏州普中智能有限公司</span>
+        </footer>
+    </section>
+
+    <script>
+        (function () {
+            var shell = document.querySelector('.wsd-shell');
+            var root = document.documentElement;
+
+            /* ---------- 侧栏折叠 ---------- */
+            // 首屏根据 localStorage 恢复状态，避免展开→收起的闪动
+            try {
+                if (root.className.indexOf('wsd-pre-collapsed') >= 0) {
+                    shell.classList.add('collapsed');
+                }
+                root.className = root.className.replace('wsd-pre-collapsed', '').trim();
+            } catch (e) { }
+
+            var toggle = document.getElementById('sidebarToggle');
+            if (toggle) {
+                toggle.addEventListener('click', function () {
+                    // 窄屏时用抽屉方式；宽屏时用折叠方式
+                    if (window.innerWidth <= 900) {
+                        shell.classList.toggle('sidebar-open');
+                    } else {
+                        shell.classList.toggle('collapsed');
+                        try {
+                            localStorage.setItem('wsd-sidebar-collapsed',
+                                shell.classList.contains('collapsed') ? '1' : '0');
+                        } catch (e) { }
+                    }
+                });
+            }
+
+            // 窄屏点击遮罩区关闭抽屉
+            document.addEventListener('click', function (e) {
+                if (window.innerWidth > 900) return;
+                if (!shell.classList.contains('sidebar-open')) return;
+                if (e.target.closest('.wsd-sidebar') || e.target.closest('#sidebarToggle')) return;
+                shell.classList.remove('sidebar-open');
+            });
+
+            /* ---------- 顶栏时钟 ---------- */
+            var clock = document.getElementById('headerClock');
+            if (clock) {
+                var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+                var week = ['日', '一', '二', '三', '四', '五', '六'];
+                var tick = function () {
+                    var d = new Date();
+                    clock.textContent = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+                        ' 周' + week[d.getDay()] + ' ' +
+                        pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+                };
+                tick();
+                setInterval(tick, 1000);
+            }
+
+            /* ---------- 全屏 ---------- */
+            var fsBtn = document.getElementById('btnFullscreen');
+            if (fsBtn) {
+                fsBtn.addEventListener('click', function () {
+                    if (document.fullscreenElement) {
+                        document.exitFullscreen();
+                    } else if (document.documentElement.requestFullscreen) {
+                        document.documentElement.requestFullscreen();
+                    }
+                });
+            }
+
+            /* ---------- 头像下拉 ---------- */
+            var dd = document.getElementById('userDropdown');
+            var menu = document.getElementById('userMenu');
+            if (dd && menu) {
+                dd.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    menu.classList.toggle('open');
+                });
+                document.addEventListener('click', function () { menu.classList.remove('open'); });
+            }
+
+            /* ---------- 标签页（TagsView） ---------- */
+            // 用 sessionStorage 累积本次会话访问过的页面，最多 12 个。
+            // 纯前端实现，不改动任何后端路由。
+            var tagsBox = document.getElementById('tagsView');
+            if (tagsBox) {
+                var curTitle = tagsBox.getAttribute('data-title') || '当前页';
+                var curKey = tagsBox.getAttribute('data-key') || '';
+                var curUrl = tagsBox.getAttribute('data-url') || '';
+                var homeUrl = tagsBox.getAttribute('data-home') || '/';
+
+                var KEY = 'wsd-tags';
+                var list = [];
+                try { list = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) { list = []; }
+                if (!(list instanceof Array)) list = [];
+
+                // 去掉重复，再追加当前页
+                list = list.filter(function (t) { return t && t.key !== curKey; });
+                list.push({ key: curKey, title: curTitle, url: curUrl });
+
+                if (list.length > 12) list = list.slice(list.length - 12);
+                try { sessionStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { }
+
+                var html = '<span class="tag-item' + (curKey === 'Home/Index' ? ' active' : '') +
+                    '" data-url="' + homeUrl + '">实时监控</span>';
+                for (var i = 0; i < list.length; i++) {
+                    var t = list[i];
+                    if (t.key === 'Home/Index') continue;   // 实时监控单独渲染，不重复
+                    html += '<span class="tag-item' + (t.key === curKey ? ' active' : '') +
+                        '" data-url="' + t.url + '">' + t.title +
+                        '<em class="tag-close" data-close="' + t.key + '">×</em></span>';
+                }
+                tagsBox.innerHTML = html;
+
+                tagsBox.addEventListener('click', function (e) {
+                    var close = e.target.closest('.tag-close');
+                    if (close) {
+                        e.stopPropagation();
+                        var key = close.getAttribute('data-close');
+                        list = list.filter(function (t) { return t.key !== key; });
+                        try { sessionStorage.setItem(KEY, JSON.stringify(list)); } catch (e2) { }
+                        // 关掉的是当前页则跳回实时监控，否则只重绘标签
+                        if (key === curKey) { location.href = homeUrl; return; }
+                        close.parentNode.parentNode.removeChild(close.parentNode);
+                        return;
+                    }
+                    var tag = e.target.closest('.tag-item');
+                    if (tag && tag.getAttribute('data-url')) {
+                        location.href = tag.getAttribute('data-url');
+                    }
+                });
+            }
+        })();
+    </script>
+
+    @RenderSection("scripts", required: false)
+</body>
+</html>

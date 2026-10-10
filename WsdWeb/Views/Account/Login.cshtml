@@ -1,0 +1,36 @@
+﻿@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>登录 - 温湿度监测系统</title>
+    <link href="@Url.Content("~/Content/site.css")" rel="stylesheet" />
+</head>
+<body class="login-page">
+    <div class="login-box">
+        <div class="login-title">温湿度监测系统</div>
+        @if (!string.IsNullOrEmpty(ViewBag.Error as string))
+        {
+            <div class="login-error">@ViewBag.Error</div>
+        }
+        <form method="post" action="@Url.Content("~/Account/Login")">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            <div class="form-row">
+                <label>用户名</label>
+                <input type="text" name="userName" autocomplete="off" placeholder="请输入用户名" />
+            </div>
+            <div class="form-row">
+                <label>密码</label>
+                <input type="password" name="password" placeholder="请输入密码" />
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">登 录</button>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

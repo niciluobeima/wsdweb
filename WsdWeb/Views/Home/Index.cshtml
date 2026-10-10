@@ -1,0 +1,48 @@
+﻿@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewBag.Title = "实时监控";
+
+    // dashboard.js 的版本号（同 _Layout 里 site.css 的做法）：
+    // 静态资源被缓存 30 天，不带版本号的话改了脚本页面还是跑旧的。
+    string dashVer;
+    try
+    {
+        dashVer = System.IO.File.GetLastWriteTime(Server.MapPath("~/Content/dashboard.js")).Ticks.ToString();
+    }
+    catch
+    {
+        dashVer = "1";
+    }
+}
+
+<div class="dashboard-page">
+    <div class="dashboard-banner">
+        <div class="banner-left">
+            <h1>实时监控</h1>
+            @*<p>实时温湿度数据，每 1 秒自动刷新</p>*@
+        </div>
+        <div class="banner-right">
+            <span class="live-tag"><i class="pulse"></i>监测中</span>
+            </div>
+    </div>
+
+    <section class="dash-panel device-panel">
+        <div class="panel-title">
+            <span>实时温湿度</span>
+            <small id="deviceCountText">共 0 台设备</small>
+            <span class="title-right">
+                <button type="button" class="mini-tab active" data-filter="all">全部</button>
+                <button type="button" class="mini-tab" data-filter="online">在线</button>
+                <button type="button" class="mini-tab" data-filter="offline">离线</button>
+            </span>
+        </div>
+
+        <div id="deviceCards" class="device-cards">
+            <div class="dash-empty">
+                <span class="loading-dot"></span>正在连接监测数据…
+            </div>
+        </div>
+    </section>
+</div>
+
+<script src="@Url.Content("~/Content/dashboard.js")?v=@dashVer"></script>

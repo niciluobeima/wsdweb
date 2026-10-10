@@ -1,0 +1,89 @@
+@model List<WsdWeb.DAL.UserModel>
+@{
+    ViewBag.Title = "用户管理";
+}
+<div class="page-head">
+    <div class="actions">
+        <span class="muted">共 @Model.Count 个账号</span>
+        <a class="btn btn-primary" href="@Url.Content("~/User/Create")">+ 新建用户</a>
+    </div>
+</div>
+
+@if (TempData["UserMessage"] != null)
+{
+    <div class="notice-bar">@TempData["UserMessage"]</div>
+}
+@if (ViewBag.Error != null)
+{
+    <div class="error-bar">@ViewBag.Error</div>
+}
+
+<div class="table-wrap">
+    <table class="grid-table">
+        <colgroup>
+            <col style="width:26%" />
+            <col style="width:22%" />
+            <col style="width:18%" />
+            <col style="width:16%" />
+            <col style="width:18%" />
+        </colgroup>
+        <thead>
+            <tr>
+                <th>登录名</th>
+                <th>姓名</th>
+                <th>角色</th>
+                <th>状态</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="5" class="empty">暂无用户</td></tr>
+            }
+            @foreach (var u in Model)
+            {
+                var isAdminRole = u.RoleId == 1;
+
+                <tr>
+                    <td>
+                        <span class="cell-stack">
+                            <span>@u.UserName</span>
+                            <small>ID @u.Id</small>
+                        </span>
+                    </td>
+                    <td>@(string.IsNullOrWhiteSpace(u.RealName) ? "—" : u.RealName)</td>
+                    <td>
+                        <span class="chip @(isAdminRole ? "chip-blue" : "chip-gray")">@(string.IsNullOrWhiteSpace(u.RoleName) ? "未分配" : u.RoleName)</span>
+                    </td>
+                    <td>
+                        @if (u.IsEnabled)
+                        {
+                            <span class="chip chip-green">启用</span>
+                        }
+                        else
+                        {
+                            <span class="chip chip-orange">停用</span>
+                        }
+                    </td>
+                    <td class="ops">
+                        <a href="@Url.Content("~/User/Edit/" + u.Id)">编辑</a>
+                        <form method="post" action="@Url.Content("~/User/Delete/" + u.Id)"
+                              data-user-name="@u.UserName"
+                              onsubmit="return wsdConfirmDeleteUser(this);">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="link-danger">删除</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<script>
+    function wsdConfirmDeleteUser(form) {
+        var name = form.getAttribute('data-user-name') || '';
+        return confirm('确认删除账号【' + name + '】？删除后该账号立即无法登录，且不可恢复。');
+    }
+</script>

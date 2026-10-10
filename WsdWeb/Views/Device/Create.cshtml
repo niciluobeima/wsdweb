@@ -1,0 +1,42 @@
+﻿@model WsdWeb.DAL.DeviceModel
+@{
+    ViewBag.Title = "新建设备";
+    ViewBag.BreadcrumbParent = "设备管理";
+}
+<div class="page-head">
+    <div class="actions">
+        <a class="btn" href="@Url.Content("~/Device")">返回列表</a>
+    </div>
+</div>
+
+@using (Html.BeginForm("Create", "Device", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(false, "", new { @class = "error-bar" })
+
+    <div class="form-box">
+        <div class="form-row">
+            <label>设备编号 *</label>
+            @Html.TextBoxFor(m => m.DeviceNumber)
+            @Html.ValidationMessageFor(m => m.DeviceNumber, "", new { @class = "field-error" })
+        </div>
+        <div class="form-row">
+            <label>设备名称 *</label>
+            @Html.TextBoxFor(m => m.DeviceName)
+            @Html.ValidationMessageFor(m => m.DeviceName, "", new { @class = "field-error" })
+        </div>
+        <div class="form-row">
+            <label>安装位置</label>
+            @Html.TextBoxFor(m => m.Location)
+        </div>
+        <div class="form-row">
+            <label>是否启用</label>
+            @Html.CheckBoxFor(m => m.IsEnabled)
+        </div>
+        <p class="tip-line">设备编号由传感器上报的 BN 值决定，需与现场一致。温湿度上下限由硬件设置，软件不做配置。</p>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <a class="btn" href="@Url.Content("~/Device")">取消</a>
+        </div>
+    </div>
+}

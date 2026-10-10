@@ -1,0 +1,85 @@
+﻿@model List<WsdWeb.DAL.DeviceModel>
+@{
+    ViewBag.Title = "设备管理";
+}
+<div class="page-head">
+    <div class="actions">
+        <form method="get" action="@Url.Content("~/Device")" class="inline-form">
+            <input type="text" name="keyword" placeholder="名称 / 位置 / 编号" value="@ViewBag.Keyword" />
+            <button type="submit" class="btn">搜索</button>
+        </form>
+        <a class="btn btn-primary" href="@Url.Content("~/Device/Create")">+ 新建设备</a>
+    </div>
+</div>
+
+@if (TempData["DeviceMessage"] != null)
+{
+    <div class="error-bar">@TempData["DeviceMessage"]</div>
+}
+
+<div class="table-wrap">
+    <table class="grid-table">
+        <colgroup>
+            <col style="width:34%" />
+            <col style="width:30%" />
+            <col style="width:14%" />
+            <col style="width:22%" />
+        </colgroup>
+        <thead>
+            <tr>
+                <th>设备</th>
+                <th>安装位置</th>
+                <th>状态</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="4" class="empty">暂无设备，点击右上角“新建设备”添加</td></tr>
+            }
+            @foreach (var d in Model)
+            {
+                var name = string.IsNullOrWhiteSpace(d.DeviceName) ? ("设备 " + d.DeviceNumber) : d.DeviceName;
+
+                <tr>
+                    <td>
+                        <span class="cell-stack">
+                            <span>@name</span>
+                            <small>NO.@d.DeviceNumber</small>
+                        </span>
+                    </td>
+                    <td>@(string.IsNullOrWhiteSpace(d.Location) ? "—" : d.Location)</td>
+                    <td>
+                        @if (d.IsEnabled)
+                        {
+                            <span class="chip chip-green">启用</span>
+                        }
+                        else
+                        {
+                            <span class="chip chip-gray">停用</span>
+                        }
+                    </td>
+                    <td class="ops">
+                        <a href="@Url.Content("~/Device/Edit/" + d.DeviceNumber)">编辑</a>
+                        <form method="post" action="@Url.Content("~/Device/Delete/" + d.DeviceNumber)"
+                              data-device-name="@name"
+                              onsubmit="return wsdConfirmDeleteDevice(this);">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="link-danger">删除</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // 用 data 属性传设备名，避免名字里的引号把 onsubmit 里的 JS 字符串截断
+    function wsdConfirmDeleteDevice(form) {
+        var name = form.getAttribute('data-device-name') || '';
+        return confirm('确认删除设备【' + name + '】？\n' +
+            '该设备的实时数据和历史数据会一并永久删除，无法恢复。');
+    }
+</script>

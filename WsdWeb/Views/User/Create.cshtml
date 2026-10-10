@@ -1,0 +1,63 @@
+﻿@{
+    ViewBag.Title = "新建用户";
+    ViewBag.BreadcrumbParent = "用户管理";
+    var roles = ViewBag.Roles == null ? new List<WsdWeb.DAL.RoleModel>() : (List<WsdWeb.DAL.RoleModel>)ViewBag.Roles;
+    // 默认选中"操作员"（Roles 表里最后一个），避免误把新建账号建成管理员
+    var selectedRole = roles.Count > 0 ? roles[roles.Count - 1].Id : 2;
+    if (ViewBag.RoleId2 != null) { selectedRole = (int)ViewBag.RoleId2; }
+
+    var enabled = true;
+    if (ViewBag.IsEnabled2 != null) { enabled = (bool)ViewBag.IsEnabled2; }
+}
+<div class="page-head">
+    <div class="actions">
+        <a class="btn" href="@Url.Content("~/User")">返回列表</a>
+    </div>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="error-bar">@ViewBag.Error</div>
+}
+
+@using (Html.BeginForm("Create", "User", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <div class="form-box">
+        <div class="form-row">
+            <label>登录名 *</label>
+            <input type="text" name="userName" value="@ViewBag.UserName2" autocomplete="off" placeholder="登录时使用，最多 50 个字符" />
+        </div>
+        <div class="form-row">
+            <label>姓名</label>
+            <input type="text" name="realName" value="@ViewBag.RealName2" placeholder="留空则与登录名相同" />
+        </div>
+        <div class="form-row">
+            <label>密码 *</label>
+            <input type="password" name="password" autocomplete="new-password" placeholder="至少 6 位" />
+        </div>
+        <div class="form-row">
+            <label>确认密码 *</label>
+            <input type="password" name="confirmPassword" autocomplete="new-password" placeholder="再次输入密码" />
+        </div>
+        <div class="form-row">
+            <label>角色</label>
+            <select name="roleId">
+                @foreach (var r in roles)
+                {
+                    <option value="@r.Id" @(r.Id == selectedRole ? "selected" : "")>@r.RoleName</option>
+                }
+            </select>
+        </div>
+        <div class="form-row">
+            <label>启用</label>
+            @* 只用单个 checkbox：勾选提交 "true"，不勾选则完全不提交，
+               bool 参数取默认值 false，绑定结果没有任何歧义 *@
+            <input type="checkbox" name="isEnabled" value="true" @(enabled ? "checked" : "") />
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <a class="btn" href="@Url.Content("~/User")">取消</a>
+        </div>
+    </div>
+}

@@ -1,0 +1,35 @@
+# ============================ Visual Studio / .NET ============================
+.vs/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.log
+packages/
+*.nupkg
+*.pubxml.user
+
+# ============================ 本项目特有 ============================
+# 本地备份 / 归档 / 验证脚本 / 设计稿，不入库
+_backup_*/
+_archived/
+_verify/
+_preview_shots/
+_design/
+_iisexpress_cfg/
+
+# 运行时产物
+WsdWeb/App_Data/logs/
+部署环境检测报告.txt
+SQL/部署环境检测报告.txt
+
+# 含真实密码的本地配置（仓库里用 Web.config 的占位符版本）
+Web.config.local
+*.local.config
+
+# ============================ 系统 ============================
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/

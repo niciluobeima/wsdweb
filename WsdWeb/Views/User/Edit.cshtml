@@ -1,0 +1,71 @@
+﻿@model WsdWeb.DAL.UserModel
+@{
+    ViewBag.Title = "编辑用户";
+    ViewBag.BreadcrumbParent = "用户管理";
+    var roles = ViewBag.Roles == null ? new List<WsdWeb.DAL.RoleModel>() : (List<WsdWeb.DAL.RoleModel>)ViewBag.Roles;
+}
+<div class="page-head">
+    <div class="actions">
+        <a class="btn" href="@Url.Content("~/User")">返回列表</a>
+    </div>
+</div>
+
+@if (TempData["UserMessage"] != null)
+{
+    <div class="notice-bar">@TempData["UserMessage"]</div>
+}
+@if (ViewBag.Error != null)
+{
+    <div class="error-bar">@ViewBag.Error</div>
+}
+
+@using (Html.BeginForm("Edit", "User", FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="@Model.Id" />
+    <div class="form-box">
+        <div class="form-row">
+            <label>登录名</label>
+            <span class="static-value">@Model.UserName</span>
+        </div>
+        <div class="form-row">
+            <label>姓名</label>
+            <input type="text" name="realName" value="@Model.RealName" />
+        </div>
+        <div class="form-row">
+            <label>角色</label>
+            <select name="roleId">
+                @foreach (var r in roles)
+                {
+                    <option value="@r.Id" @(r.Id == Model.RoleId ? "selected" : "")>@r.RoleName</option>
+                }
+            </select>
+        </div>
+        <div class="form-row">
+            <label>启用</label>
+            @* 只用单个 checkbox：勾选提交 "true"，不勾选则完全不提交，
+               bool 参数取默认值 false，绑定结果没有任何歧义 *@
+            <input type="checkbox" name="isEnabled" value="true" @(Model.IsEnabled ? "checked" : "") />
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <a class="btn" href="@Url.Content("~/User")">取消</a>
+        </div>
+    </div>
+}
+
+<h3 class="sub-title">重置密码</h3>
+<form method="post" action="@Url.Content("~/User/ResetPassword/" + Model.Id)" class="form-box">
+    @Html.AntiForgeryToken()
+    <div class="form-row">
+        <label>新密码</label>
+        <input type="password" name="newPassword" autocomplete="new-password" placeholder="至少 6 位" />
+    </div>
+    <div class="form-row">
+        <label>确认密码</label>
+        <input type="password" name="confirmPassword" autocomplete="new-password" placeholder="再次输入新密码" />
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">重置密码</button>
+    </div>
+</form>
