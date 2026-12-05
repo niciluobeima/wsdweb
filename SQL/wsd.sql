@@ -68,7 +68,7 @@ GO
 -- -----------------------------------------------------
 -- 3. 设备表: 传感器首次上报数据时自动注册
 --    DeviceNumber = 传感器上报的 BN 编号, 全局唯一
---    新增字段: 安装位置、温湿度上下限(用于报警判定)
+--    新增字段: 安装位置、温湿度上下限(硬件侧设置，软件当前不使用)
 -- -----------------------------------------------------
 CREATE TABLE dbo.Device (
     Id           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Device PRIMARY KEY,
@@ -118,33 +118,7 @@ CREATE TABLE dbo.DeviceRealtime (
 GO
 
 -- -----------------------------------------------------
--- 6. 报警记录表: 温/湿度越限时由程序写入
---    AlarmType: 温度高/温度低/湿度高/湿度低
---    Status: 0 未处理 1 已处理
--- -----------------------------------------------------
-CREATE TABLE dbo.AlarmRecord (
-    Id           BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_AlarmRecord PRIMARY KEY,
-    DeviceNumber INT NOT NULL,
-    DeviceName   NVARCHAR(50) NULL,
-    AlarmType    NVARCHAR(20) NOT NULL,
-    Value        DECIMAL(10,2) NOT NULL,
-    LimitValue   DECIMAL(10,2) NOT NULL,
-    AlarmTime    DATETIME NOT NULL CONSTRAINT DF_Alarm_AlarmTime DEFAULT (GETDATE()),
-    Status       INT NOT NULL CONSTRAINT DF_Alarm_Status DEFAULT (0),
-    HandleTime   DATETIME NULL,
-    Handler      NVARCHAR(50) NULL,
-    -- 处理备注（报警详情抽屉展示），老库由程序启动时自动补齐
-    Remark       NVARCHAR(200) NULL
-);
-
-CREATE INDEX IX_Alarm_Device_Time
-    ON dbo.AlarmRecord (DeviceNumber, AlarmTime);
-CREATE INDEX IX_Alarm_Status_Time
-    ON dbo.AlarmRecord (Status, AlarmTime);
-GO
-
--- -----------------------------------------------------
--- 7. 系统配置表: 界面上可改的运行参数（「系统维护」页）
+-- 6. 系统配置表: 界面上可改的运行参数（「系统维护」页）
 --    程序启动时也会自动建（WsdDAL.EnsureSchema）；
 --    这里显式写出来，是为了"跑完脚本库就是完整的"，不必依赖程序去补。
 -- -----------------------------------------------------
@@ -162,7 +136,7 @@ INSERT INTO dbo.SysConfig (ConfigKey, ConfigValue, Remark) VALUES
 GO
 
 -- -----------------------------------------------------
--- 种子数据: 角色 + 管理员账号（初始密码见部署文档，首次登录后请立即修改）
+-- 种子数据: 角色 + 管理员账号(admin / 123456)
 -- -----------------------------------------------------
 INSERT INTO dbo.Roles (RoleName) VALUES (N'管理员');
 INSERT INTO dbo.Roles (RoleName) VALUES (N'操作员');

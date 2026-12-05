@@ -2,8 +2,20 @@
     [string]$SqlFile = "wsd.sql",
     [string]$Server = ".",
     [string]$User = "sa",
-    [string]$Password = ""   # 已脱敏：运行时必须显式传 -Password 你的数据库密码
+    [string]$Password = $env:WSD_DB_PASSWORD
 )
+
+# 密码来源优先级：-Password 参数 > 环境变量 WSD_DB_PASSWORD > 交互输入。
+# 这样仓库里不出现明文密码，双击 建库.bat / 升级.bat 也能直接用。
+if ([string]::IsNullOrEmpty($Password)) {
+    $sec = Read-Host "请输入数据库 $User 的密码" -AsSecureString
+    $Password = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
+                [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+}
+if ([string]::IsNullOrEmpty($Password)) {
+    Write-Host "[错误] 未提供数据库密码，已退出。"
+    exit 1
+}
 
 # 注意：本文件必须保存为「UTF-8 带 BOM」，
 # 否则 PowerShell 5.1 会按 GBK 读取源码，里面的中文会变成乱码。

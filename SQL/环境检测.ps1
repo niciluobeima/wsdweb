@@ -10,9 +10,14 @@
 
 $ErrorActionPreference = 'SilentlyContinue'
 
-# 已脱敏：现场数据库连接信息，运行前改成实际值（只影响检测用连接）
+# 数据库连接信息：优先取环境变量 WSD_DB_PASSWORD，没有则交互输入（不在文件里写死密码）
 $DbUser = 'sa'
-$DbPwd  = '你的数据库密码'
+$DbPwd  = $env:WSD_DB_PASSWORD
+if ([string]::IsNullOrEmpty($DbPwd)) {
+    $sec = Read-Host "请输入数据库 sa 的密码（直接回车则跳过连接检测）" -AsSecureString
+    $DbPwd = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
+             [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+}
 
 $script:logFile = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '部署环境检测报告.txt'
 $script:firstWrite = $true

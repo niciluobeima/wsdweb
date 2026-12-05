@@ -10,6 +10,7 @@ WsdWeb 传感器数据模拟（1 分钟）。
 """
 import http.client
 import json
+import os
 import random
 import subprocess
 import time
@@ -20,7 +21,13 @@ DURATION = 60          # 秒
 INTERVAL = 1.0
 
 SQLCMD = r"C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\sqlcmd.exe"
-SQL_ARGS = ["-S", ".", "-d", "WsdDb", "-U", "sa", "-P", "你的数据库密码", "-W", "-s", "|"]
+# sa 密码从环境变量取，避免明文密码进仓库
+# Windows CMD:  set WSD_DB_PASSWORD=你的密码
+# PowerShell :  $env:WSD_DB_PASSWORD="你的密码"
+DB_PASSWORD = os.environ.get("WSD_DB_PASSWORD", "")
+if not DB_PASSWORD:
+    raise SystemExit("未设置环境变量 WSD_DB_PASSWORD（数据库 sa 密码），设置后再运行。")
+SQL_ARGS = ["-S", ".", "-d", "WsdDb", "-U", "sa", "-P", DB_PASSWORD, "-W", "-s", "|"]
 
 
 def run_sql(query):

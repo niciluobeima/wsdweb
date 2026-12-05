@@ -14,6 +14,8 @@ packages/
 # ============================ 本项目特有 ============================
 # 本地备份 / 归档 / 验证脚本 / 设计稿，不入库
 _backup_*/
+_cleanup_*/
+_pre_merge_*/
 _archived/
 _verify/
 _preview_shots/
@@ -28,6 +30,7 @@ SQL/部署环境检测报告.txt
 # 含真实密码的本地配置（仓库里用 Web.config 的占位符版本）
 Web.config.local
 *.local.config
+WsdWeb/Config/connectionStrings.config
 
 # ============================ 系统 ============================
 Thumbs.db

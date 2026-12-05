@@ -4,15 +4,14 @@
 --
 --  用途:
 --    现场传感器还没接上、或只想先看界面效果时，
---    用这份脚本灌一批"看起来真实"的历史数据、实时值和报警记录。
+--    用这份脚本灌一批"看起来真实"的历史数据和实时值。
 --
 --  生成内容:
 --    - 历史数据: 最近 7 天，每台设备每 10 分钟一条（约 1000 条/台）
 --    - 实时数据: 每台设备一条最新值（时间设为"刚刚"，保证显示在线）
---    - 报警记录: 若干条越限记录，含已处理和未处理
 --
 --  注意:
---    !!! 会先清空 DeviceData / DeviceRealtime / AlarmRecord 三张表的数据 !!!
+--    !!! 会先清空 DeviceData / DeviceRealtime 两张表的数据 !!!
 --    设备表(Device)和用户表(Users)不动，只补两台演示设备（若不存在）。
 --    正式上线前请执行一次清空（脚本末尾有说明）。
 --
@@ -30,18 +29,18 @@ SET NOCOUNT ON;
 -- 0. 确保有两台演示设备
 -- -----------------------------------------------------
 IF NOT EXISTS (SELECT 1 FROM dbo.Device WHERE DeviceNumber = 1)
-    INSERT INTO dbo.Device (DeviceNumber, DeviceName, Location, TempUpper, TempLower, HumiUpper, HumiLower, IsEnabled)
-    VALUES (1, N'1号车间', N'生产一车间', 30.0, 10.0, 70.0, 30.0, 1);
+    INSERT INTO dbo.Device (DeviceNumber, DeviceName, Location, IsEnabled)
+    VALUES (1, N'1号车间', N'生产一车间', 1);
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Device WHERE DeviceNumber = 2)
-    INSERT INTO dbo.Device (DeviceNumber, DeviceName, Location, TempUpper, TempLower, HumiUpper, HumiLower, IsEnabled)
-    VALUES (2, N'2号仓库', N'原料仓库', 28.0, 5.0, 65.0, 20.0, 1);
+    INSERT INTO dbo.Device (DeviceNumber, DeviceName, Location, IsEnabled)
+    VALUES (2, N'2号仓库', N'原料仓库', 1);
 GO
 
 -- 清空旧数据（保留设备与用户配置）
+-- 注：报警模块已移除，本脚本不再涉及 AlarmRecord 表；老库里若残留该表可手工删除。
 TRUNCATE TABLE dbo.DeviceData;
 TRUNCATE TABLE dbo.DeviceRealtime;
-DELETE FROM dbo.AlarmRecord;
 GO
 
 -- -----------------------------------------------------
@@ -82,7 +81,7 @@ GO
 -- -----------------------------------------------------
 -- 2. 实时数据：每台设备一条最新值
 --    时间给 GETDATE()，保证前端判定为"在线"（阈值 120 秒属正常波动范围）
---    这里刻意让 2 号设备温度偏高，让看板能看到"接近上限"的橙色提示
+--    两台设备数值拉开差距，便于确认多设备卡片各自渲染正常
 -- -----------------------------------------------------
 DELETE FROM dbo.DeviceRealtime;
 
@@ -94,45 +93,17 @@ VALUES (2, 27.8, 60.5, GETDATE());
 GO
 
 -- -----------------------------------------------------
--- 3. 报警记录：制造几条真实的越限记录
---    2 号设备温度上限 28.0，几条记录超过该值
---    1 号设备湿度下限 30.0，一条记录低于该值
--- -----------------------------------------------------
-INSERT INTO dbo.AlarmRecord (DeviceNumber, DeviceName, AlarmType, Value, LimitValue, AlarmTime, Status, HandleTime, Handler, Remark)
-VALUES
-    -- 未处理：昨天的温度超标
-    (2, N'2号仓库', N'温度高', 29.4, 28.0, DATEADD(HOUR, -20, GETDATE()), 0, NULL, NULL, NULL),
-    (2, N'2号仓库', N'温度高', 28.7, 28.0, DATEADD(HOUR, -6,  GETDATE()), 0, NULL, NULL, NULL),
-    -- 未处理：今天早上的湿度偏低
-    (1, N'1号车间', N'湿度低', 28.6, 30.0, DATEADD(HOUR, -3,  GETDATE()), 0, NULL, NULL, NULL),
-    -- 未处理：几分钟前的报警，让"今日报警"计数不为零
-    (2, N'2号仓库', N'温度高', 28.4, 28.0, DATEADD(MINUTE, -8, GETDATE()), 0, NULL, NULL, NULL),
-    -- 已处理：三天前
-    (1, N'1号车间', N'温度高', 31.2, 30.0, DATEADD(DAY, -3, GETDATE()), 1,
-     DATEADD(DAY, -3, DATEADD(MINUTE, 25, GETDATE())), N'系统管理员', N'已开启车间通风，温度回落'),
-    -- 已处理：五天前
-    (2, N'2号仓库', N'湿度高', 68.3, 65.0, DATEADD(DAY, -5, GETDATE()), 1,
-     DATEADD(DAY, -5, DATEADD(MINUTE, 40, GETDATE())), N'系统管理员', N'仓库除湿机已启动'),
-    -- 已处理：六天前
-    (1, N'1号车间', N'温度低', 8.9, 10.0, DATEADD(DAY, -6, GETDATE()), 1,
-     DATEADD(DAY, -6, DATEADD(MINUTE, 15, GETDATE())), N'系统管理员', N'夜间空调设定值偏低，已调整');
-GO
-
--- -----------------------------------------------------
--- 4. 结果确认
+-- 3. 结果确认
 -- -----------------------------------------------------
 SELECT N'历史数据' AS 数据项, COUNT(*) AS 行数 FROM dbo.DeviceData
 UNION ALL SELECT N'实时数据', COUNT(*) FROM dbo.DeviceRealtime
-UNION ALL SELECT N'报警记录', COUNT(*) FROM dbo.AlarmRecord
-UNION ALL SELECT N'其中未处理', COUNT(*) FROM dbo.AlarmRecord WHERE Status = 0
 UNION ALL SELECT N'设备总数', COUNT(*) FROM dbo.Device
 UNION ALL SELECT N'用户总数', COUNT(*) FROM dbo.Users;
 GO
 
 -- =====================================================
---  正式上线前清空模拟数据（把下面 4 行取消注释后执行）
+--  正式上线前清空模拟数据（把下面 3 行取消注释后执行）
 -- =====================================================
 -- TRUNCATE TABLE dbo.DeviceData;
 -- TRUNCATE TABLE dbo.DeviceRealtime;
--- DELETE FROM dbo.AlarmRecord;
 -- GO

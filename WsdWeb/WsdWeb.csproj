@@ -98,10 +98,11 @@
   <ItemGroup>
     <Content Include="App_Data\说明.txt" />
     <Content Include="Content\site.css" />
-    <Content Include="Content\chart.js" />
     <Content Include="Content\dashboard.js" />
-    <Content Include="Content\lib\echarts.min.js" />
     <Content Include="Content\images\*.png" />
+    <!-- 真实连接串文件不入库；存在时才纳入发布，避免新克隆的仓库发布报错 -->
+    <Content Include="Config\connectionStrings.config" Condition="Exists('Config\connectionStrings.config')" />
+    <Content Include="Config\connectionStrings.config.example" />
     <Content Include="Global.asax" />
     <Content Include="Web.config" />
     <Content Include="Views\Web.config" />

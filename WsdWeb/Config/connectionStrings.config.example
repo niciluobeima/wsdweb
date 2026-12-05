@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  模板文件：部署到新机器时，复制一份为 connectionStrings.config 再填真实值。
+  connectionStrings.config 已被 .gitignore 排除，不会进仓库。
+-->
+<connectionStrings>
+  <add name="WsdDb"
+       connectionString="Data Source=.;Initial Catalog=WsdDb;User Id=sa;Password=你的数据库密码;Connect Timeout=15"
+       providerName="System.Data.SqlClient" />
+</connectionStrings>

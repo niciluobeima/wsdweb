@@ -30,9 +30,9 @@ WsdWeb\ 目录：
    它会检测并告诉你还缺什么（.NET Framework 4.8 / SQL Server / IIS），
    同时生成「部署环境检测报告.txt」。全都显示 [OK] 再往下做。
 
-1. 确认 SQL Server 服务已启动，sa 账号密码为 你的数据库密码
-   （如果密码不是 你的数据库密码，用记事本打开 SQL\setup.ps1，
-     修改第 5 行的 -Password 值，保存后重跑）
+1. 确认 SQL Server 服务已启动，sa 账号密码与 connectionStrings.config 里填的一致
+   （该脚本默认不带密码，运行时显式传入 -Password：
+     powershell -ExecutionPolicy Bypass -File SQL\setup.ps1 -Password 你的密码）
 
 2. 选择其中一个：
    · 首次建库 / 可以清空数据  → 双击 SQL\建库.bat
@@ -74,7 +74,8 @@ WsdWeb\ 目录：
 四、第三步：修改配置（重要）
 ---------------------------------------------
 用记事本打开发布文件夹里的 Web.config：
-1. 数据库连接（如果 SQL 密码不是 你的数据库密码 需修改）：
+1. 数据库连接：已外置到 WsdWeb\Config\connectionStrings.config
+   （Web.config 里只剩 <connectionStrings configSource="..." />，改那个文件即可）：
    <add name="WsdDb" connectionString="Data Source=.;Initial Catalog=WsdDb;User Id=sa;Password=你的数据库密码;..." />
 2. 下面这三个运行参数【不用改 Web.config】，
    登录后在「系统维护」页面直接改、改完立即生效（存在数据库 SysConfig 表里）：
@@ -103,7 +104,7 @@ WsdWeb\ 目录：
 六、默认账号
 ---------------------------------------------
   用户名：admin
-  密码：  你的数据库密码
+  密码：  123456
 
 登录后请立刻在左下角"修改密码"里改掉。
 修改密码会自动把哈希算法升级为 PBKDF2。
@@ -112,7 +113,7 @@ WsdWeb\ 目录：
 七、验证
 ---------------------------------------------
 1. 浏览器打开 http://本机IP:86/
-   看到登录页 → 用 admin / 你的数据库密码 登录 → 进入"温湿度实时监测"看板
+   看到登录页 → 用 admin / 123456 登录 → 进入"温湿度实时监测"看板
 2. 传感器通电上报后，看板自动出现对应监测点卡片，
    每 5 秒刷新温度、湿度、更新时间和在线状态
    （传感器上报路径为 POST /BoxData，格式与旧系统一致，
@@ -185,6 +186,6 @@ WsdWeb\ 目录：
 
 8. 想找回 admin 密码：
    用 SQL Server Management Studio 连上 WsdDb，删除该用户后
-   重新跑一次 升级.bat，会补回默认的 admin / 你的数据库密码。
+   重新跑一次 升级.bat，会补回默认的 admin / 123456。
 
 =============================================
